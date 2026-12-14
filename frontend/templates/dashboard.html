@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentinelTLS - Fast Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Ultra Dark Theme Variables */
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7c3aed;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark-bg: #0a0a0a;
+            --card-bg: rgba(26, 26, 46, 0.8);
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .tab.active {
+            background: rgba(255, 255, 255, 0.3);
+            font-weight: bold;
+        }
+        
+        .content {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            border-radius: 15px;
+            min-height: 500px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 3em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .metric-label {
+            font-size: 1.1em;
+            opacity: 0.8;
+        }
+        
+        .alert-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .alert-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #ff6b6b;
+        }
+        
+        .alert-item.normal {
+            border-left-color: #51cf66;
+        }
+        
+        .alert-item.medium {
+            border-left-color: #ffd43b;
+        }
+        
+        .alert-item.high {
+            border-left-color: #ff922b;
+        }
+        
+        .alert-item.critical {
+            border-left-color: #ff6b6b;
+        }
+        
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .alert-title {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        
+        .alert-confidence {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .alert-details {
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.5em;
+        }
+        
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-online {
+            background: #51cf66;
+        }
+        
+        .status-offline {
+            background: #ff6b6b;
+        }
+        
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+        
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        th {
+            background: rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+        }
+        
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ SentinelTLS</h1>
+            <p class="subtitle">Real-Time Encrypted Traffic Threat Detection</p>
+            <p style="margin-top: 10px;">
+                <span class="status-indicator" id="apiStatus"></span>
+                <span id="apiStatusText">Checking...</span>
+                <button class="refresh-btn" onclick="refreshData()">🔄 Refresh</button>
+            </p>
+            <p id="currentPcapDisplay" style="margin-top: 10px; font-size: 14px; background: rgba(255,255,255,0.1); padding: 8px 15px; border-radius: 20px; display: inline-block;"></p>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('overview')">📊 Overview</button>
+            <button class="tab" onclick="showTab('alerts')">🚨 Alerts</button>
+            <button class="tab" onclick="showTab('flows')">📡 Flows</button>
+            <button class="tab" onclick="showTab('prevention')">🛡️ Prevention</button>
+            <button class="tab" onclick="showTab('upload')">📁 Upload PCAP</button>
+            <button class="tab" onclick="showTab('system')">⚙️ System</button>
+        </div>
+        
+        <div class="content">
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <h2>System Overview</h2>
+                <div class="metrics" id="overviewMetrics">
+                    <div class="loading">Loading metrics...</div>
+                </div>
+                <h3 style="margin-top: 30px;">Recent Threats</h3>
+                <div id="recentThreats">
+                    <div class="loading">Loading threats...</div>
+                </div>
+            </div>
+            
+            <!-- Alerts Tab -->
+            <div id="alerts" class="tab-content">
+                <h2>All Alerts</h2>
+                <div class="alert-list" id="alertsList">
+                    <div class="loading">Loading alerts...</div>
+                </div>
+            </div>
+            
+            <!-- Flows Tab -->
+            <div id="flows" class="tab-content">
+                <h2>Network Flows</h2>
+                <div id="flowsTable">
+                    <div class="loading">Loading flows...</div>
+                </div>
+            </div>
+            
+            <!-- Prevention Tab -->
+            <div id="prevention" class="tab-content">
+                <h2>Prevention Actions</h2>
+                <div id="preventionContent">
+                    <div class="loading">Loading prevention data...</div>
+                </div>
+            </div>
+            
+            <!-- Upload Tab -->
+            <div id="upload" class="tab-content">
+                <h2>Upload PCAP File</h2>
+                <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 10px; margin-top: 20px;">
+                    <h3>Analyze Network Traffic</h3>
+                    <p style="margin: 20px 0;">Upload a PCAP file to analyze network traffic for threats</p>
+                    
+                    <input type="file" id="pcapFile" accept=".pcap,.pcapng" style="display: none;" onchange="handleFileSelect(event)">
+                    <button onclick="document.getElementById('pcapFile').click()" style="padding: 15px 30px; font-size: 16px; background: rgba(255,255,255,0.2); border: 2px dashed rgba(255,255,255,0.5); color: white; border-radius: 10px; cursor: pointer; width: 100%;">
+                        📁 Choose PCAP File
+                    </button>
+                    
+                    <div id="uploadStatus" style="margin-top: 20px;"></div>
+                    <div id="uploadResults" style="margin-top: 20px;"></div>
+                </div>
+                
+                <div style="margin-top: 30px; background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                    <h3>Available Test Files</h3>
+                    <p>Test PCAP files are available in: <code>data/pcaps/</code></p>
+                    <p>If the sample files are missing, generate them from the project folder with <code>python generate_test_pcaps.py</code>.</p>
+                    <p>Analysis supports IP-based TCP/UDP traffic; non-IP captures such as EAPOL cannot be analyzed.</p>
+                    <ul style="margin-top: 15px; line-height: 2;">
+                        <li>normal_traffic.pcap - Benign traffic</li>
+                        <li>malware_c2.pcap - C2 communication</li>
+                        <li>data_exfiltration.pcap - Data theft</li>
+                        <li>ransomware.pcap - Ransomware activity</li>
+                        <li>mixed_threats.pcap - Multiple threats</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- System Tab -->
+            <div id="system" class="tab-content">
+                <h2>System Status</h2>
+                <div id="systemStatus">
+                    <div class="loading">Loading system status...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentTab = 'overview';
+        let refreshInterval;
+        
+        // Show tab
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            currentTab = tabName;
+            loadTabData(tabName);
+        }
+        
+        // Load tab data
+        function loadTabData(tabName) {
+            switch(tabName) {
+                case 'overview':
+                    loadOverview();
+                    break;
+                case 'alerts':
+                    loadAlerts();
+                    break;
+                case 'flows':
+                    loadFlows();
+                    break;
+                case 'prevention':
+                    loadPrevention();
+                    break;
+                case 'upload':
+                    // Upload tab doesn't need loading
+                    break;
+                case 'system':
+                    loadSystem();
+                    break;
+            }
+        }
+        
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const statusDiv = document.getElementById('uploadStatus');
+            const resultsDiv = document.getElementById('uploadResults');
+            
+            statusDiv.innerHTML = `
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; text-align: center;">
+                    <h3>📤 Uploading ${file.name}...</h3>
+                    <p style="margin-top: 10px;">Analyzing traffic patterns, this may take a moment...</p>
+                    <div style="margin-top: 20px;">
+                        <div style="width: 100%; height: 10px; background: rgba(255,255,255,0.2); border-radius: 5px; overflow: hidden;">
+                            <div style="width: 0%; height: 100%; background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); animation: progress 2s ease-in-out infinite;"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resultsDiv.innerHTML = '';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/api/upload/pcap', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    statusDiv.innerHTML = `
+                        <div style="background: rgba(76, 175, 80, 0.2); padding: 20px; border-radius: 10px; border-left: 5px solid #4caf50;">
+                            <h3>✅ Analysis Complete!</h3>
+                            <p style="margin-top: 10px;">File: ${data.file}</p>
+                        </div>
+                    `;
+                    
+                    // Build threat breakdown
+                    let threatBreakdownHtml = '';
+                    if (data.threat_breakdown) {
+                        threatBreakdownHtml = '<h4 style="margin-top: 25px;">Threat Classification:</h4><ul style="margin-top: 10px; line-height: 2;">';
+                        for (const [type, count] of Object.entries(data.threat_breakdown)) {
+                            const percentage = ((count / data.flows_analyzed) * 100).toFixed(1);
+                            threatBreakdownHtml += `<li><strong>${type}:</strong> ${count} flows (${percentage}%)</li>`;
+                        }
+                        threatBreakdownHtml += '</ul>';
+                    }
+                    
+                    // Build risk breakdown
+                    let riskBreakdownHtml = '';
+                    if (data.risk_breakdown) {
+                        riskBreakdownHtml = '<h4 style="margin-top: 20px;">Risk Level Distribution:</h4><ul style="margin-top: 10px; line-height: 2;">';
+                        for (const [level, count] of Object.entries(data.risk_breakdown)) {
+                            riskBreakdownHtml += `<li><strong>${level}:</strong> ${count} flows</li>`;
+                        }
+                        riskBreakdownHtml += '</ul>';
+                    }
+                    
+                    resultsDiv.innerHTML = `
+                        <div style="background: rgba(255,255,255,0.1); padding: 25px; border-radius: 10px;">
+                            <h3>📊 Comprehensive Analysis Results</h3>
+                            
+                            <div class="metrics" style="margin-top: 20px;">
+                                <div class="metric-card">
+                                    <div class="metric-label">Total Flows</div>
+                                    <div class="metric-value">${data.flows_analyzed}</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Normal Traffic</div>
+                                    <div class="metric-value" style="color: #51cf66">${data.normal_traffic || 0}</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Threats Detected</div>
+                                    <div class="metric-value" style="color: ${data.threats_detected > 0 ? '#ff6b6b' : '#51cf66'}">${data.threats_detected}</div>
+                                </div>
+                                <div class="metric-card">
+                                    <div class="metric-label">Detection Rate</div>
+                                    <div class="metric-value">${data.detection_rate.toFixed(1)}%</div>
+                                </div>
+                            </div>
+                            
+                            ${threatBreakdownHtml}
+                            ${riskBreakdownHtml}
+                            
+                            <div style="margin-top: 30px; background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px;">
+                                <h4>📋 Extracted Features:</h4>
+                                <ul style="margin-top: 10px; line-height: 2;">
+                                    <li>✅ Packet sizes and direction</li>
+                                    <li>✅ Inter-packet timing</li>
+                                    <li>✅ Flow duration</li>
+                                    <li>✅ Source and destination IPs and ports</li>
+                                    <li>✅ Upload/download ratios</li>
+                                    <li>✅ Statistical anomaly patterns</li>
+                                </ul>
+                            </div>
+                            
+                            <div style="margin-top: 30px; text-align: center;">
+                                <button onclick="showTab('alerts'); loadAlerts();" style="padding: 15px 30px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 8px; cursor: pointer; font-size: 16px;">
+                                    🚨 View Detected Threats
+                                </button>
+                                <button onclick="showTab('flows'); loadFlows();" style="padding: 15px 30px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 8px; cursor: pointer; font-size: 16px; margin-left: 10px;">
+                                    📡 View All Flows
+                                </button>
+                                <button onclick="showTab('prevention'); loadPrevention();" style="padding: 15px 30px; background: rgba(255,255,255,0.2); border: none; color: white; border-radius: 8px; cursor: pointer; font-size: 16px; margin-left: 10px;">
+                                    🛡️ Prevention Actions
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Refresh overview
+                    loadOverview();
+                } else {
+                    statusDiv.innerHTML = `
+                        <div style="background: rgba(255, 0, 0, 0.2); padding: 20px; border-radius: 10px; border-left: 5px solid #ff6b6b;">
+                            <h3>❌ Analysis Failed</h3>
+                            <p style="margin-top: 10px;">${data.detail || data.error || 'Unknown error'}</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                statusDiv.innerHTML = `
+                    <div style="background: rgba(255, 0, 0, 0.2); padding: 20px; border-radius: 10px; border-left: 5px solid #ff6b6b;">
+                        <h3>❌ Upload Failed</h3>
+                        <p style="margin-top: 10px;">${error.message}</p>
+                    </div>
+                `;
+            });
+        }
+        
+        // Check API health
+        async function checkHealth() {
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                
+                if (data.status === 'healthy') {
+                    document.getElementById('apiStatus').className = 'status-indicator status-online';
+                    document.getElementById('apiStatusText').textContent = 'API Online';
+                    return true;
+                } else {
+                    document.getElementById('apiStatus').className = 'status-indicator status-offline';
+                    document.getElementById('apiStatusText').textContent = 'API Offline';
+                    return false;
+                }
+            } catch (error) {
+                document.getElementById('apiStatus').className = 'status-indicator status-offline';
+                document.getElementById('apiStatusText').textContent = 'API Error';
+                return false;
+            }
+        }
+        
+        // Update current PCAP display
+        function updateCurrentPcap(pcapName) {
+            const display = document.getElementById('currentPcapDisplay');
+            if (pcapName) {
+                display.innerHTML = `📁 Analyzing: <strong>${pcapName}</strong>`;
+                display.style.display = 'inline-block';
+            } else {
+                display.innerHTML = '📁 No PCAP loaded - Upload a file to begin';
+                display.style.display = 'inline-block';
+            }
+        }
+        
+        // Load overview
+        async function loadOverview() {
+            try {
+                const response = await fetch('/api/statistics');
+                const data = await response.json();
+                
+                // Update current PCAP display
+                updateCurrentPcap(data.current_pcap);
+                
+                // Display metrics
+                const metricsHtml = `
+                    <div class="metric-card">
+                        <div class="metric-label">Total Flows</div>
+                        <div class="metric-value">${data.flows?.total_analyzed || 0}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Threats Detected</div>
+                        <div class="metric-value">${data.flows?.malicious || 0}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Alerts</div>
+                        <div class="metric-value">${data.threats?.total_alerts || 0}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Prevention Actions</div>
+                        <div class="metric-value">${data.prevention?.total_actions || 0}</div>
+                    </div>
+                `;
+                document.getElementById('overviewMetrics').innerHTML = metricsHtml;
+                
+                // Load recent threats
+                const alertsResponse = await fetch('/api/alerts?limit=5');
+                const alertsData = await alertsResponse.json();
+                const threats = alertsData.alerts?.filter(a => a.threat_type !== 'Normal') || [];
+                
+                if (threats.length > 0) {
+                    const threatsHtml = threats.map(alert => `
+                        <div class="alert-item ${alert.risk_level?.toLowerCase()}">
+                            <div class="alert-header">
+                                <div class="alert-title">${alert.threat_type}</div>
+                                <div class="alert-confidence">${(alert.confidence * 100).toFixed(1)}%</div>
+                            </div>
+                            <div class="alert-details">
+                                ${alert.src_ip}:${alert.src_port} → ${alert.dst_ip}:${alert.dst_port}<br>
+                                Risk: ${alert.risk_level}
+                            </div>
+                        </div>
+                    `).join('');
+                    document.getElementById('recentThreats').innerHTML = threatsHtml;
+                } else {
+                    document.getElementById('recentThreats').innerHTML = '<p style="text-align: center; padding: 30px;">✅ No threats detected</p>';
+                }
+                
+            } catch (error) {
+                document.getElementById('overviewMetrics').innerHTML = '<div class="error">Failed to load overview data</div>';
+            }
+        }
+        
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/alerts?limit=100');
+                const data = await response.json();
+                const alerts = data.alerts || [];
+                
+                // Update current PCAP display
+                updateCurrentPcap(data.current_pcap);
+                
+                if (alerts.length > 0) {
+                    const alertsHtml = alerts.map(alert => `
+                        <div class="alert-item ${alert.risk_level?.toLowerCase()}">
+                            <div class="alert-header">
+                                <div class="alert-title">${alert.threat_type}</div>
+                                <div class="alert-confidence">${(alert.confidence * 100).toFixed(1)}% | ${alert.risk_level}</div>
+                            </div>
+                            <div class="alert-details">
+                                <strong>Flow:</strong> ${alert.src_ip}:${alert.src_port} → ${alert.dst_ip}:${alert.dst_port}<br>
+                                <strong>Time:</strong> ${new Date(alert.timestamp).toLocaleString()}<br>
+                                <strong>Indicators:</strong> ${alert.indicators?.join(', ') || 'None'}
+                            </div>
+                        </div>
+                    `).join('');
+                    document.getElementById('alertsList').innerHTML = alertsHtml;
+                } else {
+                    document.getElementById('alertsList').innerHTML = '<p style="text-align: center; padding: 50px;">No alerts found</p>';
+                }
+            } catch (error) {
+                document.getElementById('alertsList').innerHTML = '<div class="error">Failed to load alerts</div>';
+            }
+        }
+        
+        // Load flows
+        async function loadFlows() {
+            try {
+                const response = await fetch('/api/flows');
+                const data = await response.json();
+                const flows = data.flows || [];
+                
+                // Update current PCAP display
+                updateCurrentPcap(data.current_pcap);
+                
+                if (flows.length > 0) {
+                    const tableHtml = `
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Flow ID</th>
+                                    <th>Source IP</th>
+                                    <th>Source Port</th>
+                                    <th>Destination IP</th>
+                                    <th>Destination Port</th>
+                                    <th>Destination</th>
+                                    <th>Threat Type</th>
+                                    <th>Confidence</th>
+                                    <th>Risk</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${flows.slice(0, 50).map(flow => `
+                                    <tr>
+                                        <td>${flow.src_ip}:${flow.src_port}</td>
+                                        <td>${flow.dst_ip}:${flow.dst_port}</td>
+                                        <td>${flow.threat_type}</td>
+                                        <td>${(flow.confidence * 100).toFixed(1)}%</td>
+                                        <td>${flow.risk_level}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                    document.getElementById('flowsTable').innerHTML = tableHtml;
+                } else {
+                    document.getElementById('flowsTable').innerHTML = '<p style="text-align: center; padding: 50px;">No flows detected</p>';
+                }
+            } catch (error) {
+                document.getElementById('flowsTable').innerHTML = '<div class="error">Failed to load flows</div>';
+            }
+        }
+        
+        // Load prevention - SHOWS ACTUAL ACTIONS TAKEN
+        async function loadPrevention() {
+            try {
+                const [response, detailedResponse] = await Promise.all([
+                    fetch('/api/prevention'),
+                    fetch('/api/prevention/detailed')
+                ]);
+                const data = await response.json();
+                const detailed = await detailedResponse.json();
+                
+                console.log('Prevention data:', data);
+                console.log('Detailed prevention:', detailed);
+                
+                const html = `
+                    <div class="metrics">
+                        <div class="metric-card" style="background: ${data.active_blocks > 0 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255,255,255,0.1)'}">
+                            <div class="metric-label">🚫 Active Blocks</div>
+                            <div class="metric-value" style="color: ${data.active_blocks > 0 ? '#ef4444' : '#fff'}">${data.active_blocks || 0}</div>
+                        </div>
+                        <div class="metric-card" style="background: ${data.active_throttles > 0 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255,255,255,0.1)'}">
+                            <div class="metric-label">⚡ Throttled Connections</div>
+                            <div class="metric-value" style="color: ${data.active_throttles > 0 ? '#f59e0b' : '#fff'}">${data.active_throttles || 0}</div>
+                        </div>
+                        <div class="metric-card" style="background: ${data.active_isolations > 0 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255,255,255,0.1)'}">
+                            <div class="metric-label">🔒 Isolated Hosts</div>
+                            <div class="metric-value" style="color: ${data.active_isolations > 0 ? '#ef4444' : '#fff'}">${data.active_isolations || 0}</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">📊 Total Actions</div>
+                            <div class="metric-value">${data.total_actions || 0}</div>
+                        </div>
+                    </div>
+                    
+                    ${data.blocked_ips_list && data.blocked_ips_list.length > 0 ? `
+                        <h3 style="margin-top: 30px; color: #ef4444;">🚫 Blocked IP Addresses</h3>
+                        <div style="background: rgba(239, 68, 68, 0.1); padding: 20px; border-radius: 10px; border-left: 4px solid #ef4444;">
+                            ${data.blocked_ips_list.map(ip => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.05); margin: 5px 0; border-radius: 5px;">
+                                    <div>
+                                        <strong style="color: #ef4444;">${ip}</strong>
+                                        <br><small>Blocked due to high-risk threat activity</small>
+                                    </div>
+                                    <button onclick="unblockIP('${ip}')" style="padding: 8px 16px; background: #10b981; border: none; color: white; border-radius: 5px; cursor: pointer;">
+                                        Unblock
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${data.isolated_hosts_list && data.isolated_hosts_list.length > 0 ? `
+                        <h3 style="margin-top: 30px; color: #ef4444;">🔒 Isolated Hosts</h3>
+                        <div style="background: rgba(239, 68, 68, 0.1); padding: 20px; border-radius: 10px; border-left: 4px solid #ef4444;">
+                            ${data.isolated_hosts_list.map(ip => `
+                                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.05); margin: 5px 0; border-radius: 5px;">
+                                    <div>
+                                        <strong style="color: #ef4444;">${ip}</strong>
+                                        <br><small>Isolated due to ransomware activity</small>
+                                    </div>
+                                    <button onclick="unisolateHost('${ip}')" style="padding: 8px 16px; background: #10b981; border: none; color: white; border-radius: 5px; cursor: pointer;">
+                                        Unisolate
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    ${detailed.detailed_actions && detailed.detailed_actions.length > 0 ? `
+                        <h3 style="margin-top: 30px;">📝 Prevention Action Log</h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Action Type</th>
+                                    <th>Target</th>
+                                    <th>Threat Type</th>
+                                    <th>Reason</th>
+                                    <th>Timestamp</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${detailed.detailed_actions.slice(-20).reverse().map(action => `
+                                    <tr>
+                                        <td><strong>${action.action_type.replace(/_/g, ' ').toUpperCase()}</strong></td>
+                                        <td>${action.target}</td>
+                                        <td><span class="badge ${action.threat_type === 'Malware C2' ? 'high' : action.threat_type === 'Ransomware' ? 'critical' : 'medium'}">${action.threat_type}</span></td>
+                                        <td>${action.reason}</td>
+                                        <td>${new Date(action.timestamp).toLocaleString()}</td>
+                                        <td><span style="color: #10b981; font-weight: bold;">${action.status}</span></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : '<p style="text-align: center; padding: 30px; background: rgba(255,255,255,0.05); border-radius: 10px; margin-top: 20px;">📡 No prevention actions taken yet. Upload a malicious PCAP file to see automatic threat blocking and isolation in action!</p>'}
+                `;
+                document.getElementById('preventionContent').innerHTML = html;
+            } catch (error) {
+                console.error('Prevention load error:', error);
+                document.getElementById('preventionContent').innerHTML = `
+                    <div style="text-align: center; padding: 30px;">
+                        <p style="color: #ef4444;">⚠️ Unable to load prevention data</p>
+                        <p style="color: #999;">Upload a PCAP file to see prevention actions</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Unblock IP function
+        async function unblockIP(ip) {
+            try {
+                const response = await fetch(`/api/prevention/unblock/${ip}`, { method: 'POST' });
+                const result = await response.json();
+                alert(result.message || `IP ${ip} unblocked`);
+                loadPrevention(); // Reload prevention data
+            } catch (error) {
+                alert('Failed to unblock IP');
+            }
+        }
+        
+        // Unisolate host function
+        async function unisolateHost(ip) {
+            try {
+                const response = await fetch(`/api/prevention/unisolate/${ip}`, { method: 'POST' });
+                const result = await response.json();
+                alert(result.message || `Host ${ip} unisolated`);
+                loadPrevention(); // Reload prevention data
+            } catch (error) {
+                alert('Failed to unisolate host');
+            }
+        }
+        
+        // Load system status - ALWAYS WORKS
+        async function loadSystem() {
+            try {
+                const [healthResponse, aiSummaryResponse] = await Promise.all([
+                    fetch('/api/health'),
+                    fetch('/api/ai/network-summary')
+                ]);
+                
+                const health = await healthResponse.json();
+                const aiSummary = await aiSummaryResponse.json();
+                
+                console.log('Health data:', health);
+                console.log('AI Summary data:', aiSummary);
+                
+                // AI summary with proper formatting
+                const aiText = aiSummary.summary || aiSummary.error || '🟢 System ready - Upload a PCAP file to begin analysis';
+                
+                const html = `
+                    <div style="margin-bottom: 30px;">
+                        <h3 style="color: var(--primary); margin-bottom: 20px;">🤖 AI Network Security Analysis</h3>
+                        <div style="background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(124, 58, 237, 0.1)); padding: 25px; border-radius: 15px; border-left: 4px solid var(--primary); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);">
+                            <div style="white-space: pre-line; line-height: 1.8; font-size: 16px; color: #ffffff;">
+                                ${aiText}
+                            </div>
+                            ${aiSummary.data_analyzed ? `
+                                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); font-size: 14px; color: var(--text-secondary);">
+                                    <strong style="color: var(--primary);">📊 Analysis Data:</strong><br>
+                                    • Flows analyzed: <strong>${aiSummary.data_analyzed.total_flows || 0}</strong><br>
+                                    • Alerts generated: <strong>${aiSummary.data_analyzed.total_alerts || 0}</strong><br>
+                                    • Threats detected: <strong>${aiSummary.data_analyzed.threat_count || 0}</strong><br>
+                                    ${aiSummary.data_analyzed.prevention_actions ? `• Prevention actions: <strong>${aiSummary.data_analyzed.prevention_actions}</strong><br>` : ''}
+                                    ${aiSummary.data_analyzed.blocked_ips ? `• IPs blocked: <strong>${aiSummary.data_analyzed.blocked_ips}</strong><br>` : ''}
+                                    ${aiSummary.data_analyzed.current_pcap && aiSummary.data_analyzed.current_pcap !== 'None' ? `• Current PCAP: <strong>${aiSummary.data_analyzed.current_pcap}</strong>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-bottom: 20px;">🔧 Components Status</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                        <div style="background: ${health.components?.ml_detector ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; padding: 20px; border-radius: 10px; border-left: 4px solid ${health.components?.ml_detector ? '#10b981' : '#ef4444'};">
+                            <div style="font-size: 14px; color: #999; margin-bottom: 5px;">ML Detector</div>
+                            <div style="font-size: 20px; font-weight: bold; color: ${health.components?.ml_detector ? '#10b981' : '#ef4444'};">
+                                ${health.components?.ml_detector ? '✅ Active' : '❌ Inactive'}
+                            </div>
+                        </div>
+                        <div style="background: ${health.components?.prevention_engine ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; padding: 20px; border-radius: 10px; border-left: 4px solid ${health.components?.prevention_engine ? '#10b981' : '#ef4444'};">
+                            <div style="font-size: 14px; color: #999; margin-bottom: 5px;">Prevention Engine</div>
+                            <div style="font-size: 20px; font-weight: bold; color: ${health.components?.prevention_engine ? '#10b981' : '#ef4444'};">
+                                ${health.components?.prevention_engine ? '✅ Enabled' : '❌ Disabled'}
+                            </div>
+                        </div>
+                        <div style="background: ${health.components?.database ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; padding: 20px; border-radius: 10px; border-left: 4px solid ${health.components?.database ? '#10b981' : '#ef4444'};">
+                            <div style="font-size: 14px; color: #999; margin-bottom: 5px;">Database</div>
+                            <div style="font-size: 20px; font-weight: bold; color: ${health.components?.database ? '#10b981' : '#ef4444'};">
+                                ${health.components?.database ? '✅ Connected' : '❌ Disconnected'}
+                            </div>
+                        </div>
+                        <div style="background: ${health.components?.ai_analysis ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; padding: 20px; border-radius: 10px; border-left: 4px solid ${health.components?.ai_analysis ? '#10b981' : '#ef4444'};">
+                            <div style="font-size: 14px; color: #999; margin-bottom: 5px;">AI Analysis</div>
+                            <div style="font-size: 20px; font-weight: bold; color: ${health.components?.ai_analysis ? '#10b981' : '#ef4444'};">
+                                ${health.components?.ai_analysis ? '✅ Active' : '⚠️ Limited'}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-bottom: 20px;">📊 System Information</h3>
+                    <div style="background: rgba(255,255,255,0.05); padding: 25px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                            <div>
+                                <div style="color: #999; font-size: 14px;">API Status</div>
+                                <div style="color: #10b981; font-size: 18px; font-weight: bold; margin-top: 5px;">${health.status || 'healthy'}</div>
+                            </div>
+                            <div>
+                                <div style="color: #999; font-size: 14px;">AI Provider</div>
+                                <div style="color: #fff; font-size: 18px; font-weight: bold; margin-top: 5px;">${health.system_info?.ai_provider || 'Built-in AI'}</div>
+                            </div>
+                            <div>
+                                <div style="color: #999; font-size: 14px;">Version</div>
+                                <div style="color: #fff; font-size: 18px; font-weight: bold; margin-top: 5px;">${health.system_info?.version || '7.0'}</div>
+                            </div>
+                            <div>
+                                <div style="color: #999; font-size: 14px;">Status Message</div>
+                                <div style="color: #10b981; font-size: 18px; font-weight: bold; margin-top: 5px;">${health.message || '✅ Operational'}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+                            <div style="color: #999; font-size: 14px; margin-bottom: 10px;">Performance Metrics</div>
+                            <div style="color: #fff;">
+                                • Active Flows: <strong>${health.performance?.active_flows || 0}</strong><br>
+                                • Recent Alerts: <strong>${health.performance?.recent_alerts || 0}</strong><br>
+                                • Prevention Actions: <strong>${health.performance?.prevention_actions || 0}</strong><br>
+                                • Blocked IPs: <strong>${health.performance?.blocked_ips || 0}</strong><br>
+                                • Isolated Hosts: <strong>${health.performance?.isolated_hosts || 0}</strong><br>
+                                • Current PCAP: <strong>${health.performance?.current_pcap || 'None'}</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('systemStatus').innerHTML = html;
+            } catch (error) {
+                console.error('System load error:', error);
+                document.getElementById('systemStatus').innerHTML = `
+                    <div style="text-align: center; padding: 50px;">
+                        <h3 style="color: #ef4444;">⚠️ Unable to load system status</h3>
+                        <p style="color: #999;">Error: ${error.message}</p>
+                        <p style="margin-top: 20px;">Please check if the backend API is running.</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Refresh data
+        function refreshData() {
+            checkHealth();
+            loadTabData(currentTab);
+        }
+        
+        // Initialize
+        window.onload = function() {
+            checkHealth();
+            loadOverview();
+            
+            // Auto-refresh every 10 seconds
+            refreshInterval = setInterval(refreshData, 10000);
+        };
+    </script>
+</body>
+</html>
